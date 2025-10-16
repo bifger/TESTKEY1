@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lootlabs Anti-Bypass</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(ellipse at top left, #1b1b3a, #1f1f2e);
+      color: white;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ✨ animated stars */
+    .stars {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: transparent url('https://raw.githubusercontent.com/VincentGarreau/particles.js/master/demo/media/stars.png') repeat;
+      animation: moveStars 100s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes moveStars {
+      from { background-position: 0 0; }
+      to { background-position: -10000px 10000px; }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 3rem;
+      border-radius: 25px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      transition: transform 0.4s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .key-box {
+      font-size: 1.2rem;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      margin: 1rem auto;
+      width: fit-content;
+      user-select: all;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-height: 50px;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .key-box:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.05);
+    }
+
+    .key-box.has-key {
+      background: rgba(0, 255, 153, 0.15);
+      border: 1px solid rgba(0, 255, 153, 0.3);
+    }
+
+    .key-box.has-key:hover {
+      background: rgba(0, 255, 153, 0.25);
+    }
+
+    .key-box.has-key::after {
+      content: 'COPY KEY';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 255, 153, 0.9);
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      border-radius: 12px;
+    }
+
+    .key-box.has-key:hover::after {
+      opacity: 1;
+    }
+
+    .key-box.bypass-detected {
+      background: rgba(255, 0, 0, 0.15);
+      border: 1px solid rgba(255, 0, 0, 0.3);
+    }
+
+    button {
+      background: linear-gradient(to right, #ff4b2b, #ff416c);
+      color: white;
+      padding: 0.8rem 1.5rem;
+      border: none;
+      border-radius: 30px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: background 0.4s, transform 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-3px);
+      background: linear-gradient(to right, #ff6a00, #ee0979);
+    }
+
+    /* 🔔 Toast message */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #00ff99;
+      color: #000;
+      padding: 12px 20px;
+      border-radius: 20px;
+      font-weight: bold;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s;
+      z-index: 100;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+
+    .status-message {
+      margin: 1rem 0;
+      color: #ccc;
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+
+    .bypass-warning {
+      color: #ff4444;
+      font-weight: bold;
+      margin-top: 1rem;
+      padding: 10px;
+      background: rgba(255, 0, 0, 0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 0, 0, 0.3);
+    }
+
+    .verification-badge {
+      color: #00ff99;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <div class="card">
+    <h1>🔑 Lootlabs Anti-Bypass</h1>
+    <div class="status-message" id="statusMessage">Click GET KEY to generate your access key</div>
+    <div class="key-box" id="keyBox" onclick="copyKey()">Your key will appear here</div>
+    <div id="bypassWarning" class="bypass-warning" style="display: none;"></div>
+    <div id="verificationBadge" class="verification-badge" style="display: none;"></div>
+    <button onclick="getKey()">GET KEY</button>
+  </div>
+
+  <div id="toast">Key copied to clipboard!</div>
+
+  <script>
+    function getKey() {
+      // Update status message
+      document.getElementById("statusMessage").textContent = "Redirecting to verification...";
+      
+      // Generate verification token and timestamp
+      const verificationToken = generateToken();
+      const timestamp = Date.now();
+      
+      // Store in sessionStorage (more reliable for redirects)
+      sessionStorage.setItem('verificationToken', verificationToken);
+      sessionStorage.setItem('verificationTime', timestamp);
+      
+      // Redirect with token as URL parameter for backup
+      setTimeout(() => {
+        window.location.href = 'https://loot-link.com/s?l8b9Ly1I&token=' + verificationToken + '&time=' + timestamp;
+      }, 1000);
+    }
+
+    function generateToken() {
+      return 'verify_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+    }
+
+    function showKey() {
+      const keyBox = document.getElementById("keyBox");
+      const statusMessage = document.getElementById("statusMessage");
+      const verificationBadge = document.getElementById("verificationBadge");
+      
+      // Update the display
+      keyBox.textContent = "TESTING";
+      keyBox.classList.add("has-key");
+      statusMessage.textContent = "Here is your key! Hover and click to copy";
+      verificationBadge.textContent = "BETA TEST NO BYPASS";
+      verificationBadge.style.display = "block";
+      
+      // Auto-copy to clipboard
+      navigator.clipboard.writeText("TESTING");
+      showToast("Key copied to clipboard!");
+    }
+
+    function detectBypass() {
+      const keyBox = document.getElementById("keyBox");
+      const statusMessage = document.getElementById("statusMessage");
+      const bypassWarning = document.getElementById("bypassWarning");
+      
+      keyBox.textContent = "NO KEY";
+      keyBox.classList.add("bypass-detected");
+      keyBox.classList.remove("has-key");
+      statusMessage.textContent = "Bypass attempt detected!";
+      bypassWarning.textContent = "❌ Bypasser detected! Use the official verification process.";
+      bypassWarning.style.display = "block";
+    }
+
+    function copyKey() {
+      const keyBox = document.getElementById("keyBox");
+      
+      // Only copy if we have a valid key
+      if (keyBox.classList.contains("has-key")) {
+        navigator.clipboard.writeText("TESTING");
+        showToast("Key copied to clipboard!");
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2000);
+    }
+
+    // Check if we just returned from verification
+    window.addEventListener('load', function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      
+      // Check URL parameters first (most reliable)
+      const urlToken = urlParams.get('token');
+      const urlTime = urlParams.get('time');
+      
+      // Then check sessionStorage
+      const storageToken = sessionStorage.getItem('verificationToken');
+      const storageTime = sessionStorage.getItem('verificationTime');
+      
+      // Use whichever verification method works
+      if (urlToken && urlTime) {
+        // URL parameter method
+        const timeDiff = Date.now() - parseInt(urlTime);
+        
+        if (timeDiff < 120000) {
+          showKey();
+        } else {
+          detectBypass();
+        }
+        
+        // Clean up URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        
+      } else if (storageToken && storageTime) {
+        // SessionStorage method
+        const timeDiff = Date.now() - parseInt(storageTime);
+        
+        if (timeDiff < 120000) {
+          showKey();
+        } else {
+          detectBypass();
+        }
+        
+        // Clean up storage
+        sessionStorage.removeItem('verificationToken');
+        sessionStorage.removeItem('verificationTime');
+      }
+      
+      // Also check URL parameters for direct bypass attempts
+      if (urlParams.has('bypass') || urlParams.has('skip')) {
+        detectBypass();
+      }
+    });
+  </script>
+</body>
+</html>
